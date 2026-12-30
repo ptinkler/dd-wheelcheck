@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-// A simulated wheel with weight, friction, drag and a 20 ms delay, for testing the controller without hardware.
-// Friction and drag are relative to the motor's torque, like the forces in Settings.cs.
+// friction and drag are relative to torque, 20 ms delay
 public class SimWheel : IWheel
 {
     const double Step = .001, DegreesPerRadian = 57.3;
@@ -48,7 +47,6 @@ public class SimWheel : IWheel
         }
     }
 
-    // Runs the whole demo on many different wheels. Returns true if all of them pass and a dead motor does not.
     public static bool TestAll()
     {
         int count = 0, failed = 0;

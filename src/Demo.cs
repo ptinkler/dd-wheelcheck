@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
-// One move of the routine: turn to an angle, then hold it.
 public class Turn
 {
     public readonly string Name;
@@ -18,14 +17,12 @@ public class Vibration
     { Name = name; Force = force; PerSecond = perSecond; Seconds = seconds; PassDegrees = passDegrees; }
 }
 
-// Thrown to end the demo early. The wheel is always released on the way out.
 public class StopDemo : Exception { public StopDemo(string reason) : base(reason) { } }
 
-// Runs the routine and keeps the results.
 public class Demo
 {
     readonly IWheel wheel;
-    readonly Lights lights;       // null on a simulated wheel
+    readonly Lights lights;       // null in sim
     readonly Screen screen;
     readonly Controller controller;
     public readonly List<string> Failed = new List<string>();
@@ -38,7 +35,6 @@ public class Demo
         controller = new Controller(wheel, screen, CheckStop);
     }
 
-    // Safe to call from another thread, such as the Ctrl+C handler.
     public void RequestStop() { stopRequested = true; }
     void CheckStop() { if (stopRequested) throw new StopDemo("stopped by the user"); }
 
@@ -102,7 +98,6 @@ public class Demo
         if (!ok) Failed.Add(text);
     }
 
-    // Returns true if every test passed.
     public bool Play()
     {
         try { Routine(); }
@@ -111,8 +106,6 @@ public class Demo
         screen.Results(results, Failed.Count == 0);
         return Failed.Count == 0;
     }
-
-    // ---- Entry points called by demo.ps1. Each returns true on success. ----
 
     public static bool Real(string sdl, string inputPath, string lightsPath, bool checkOnly)
     {
@@ -131,7 +124,7 @@ public class Demo
                 using (var lights = new Lights(inputPath, lightsPath))
                 {
                     var demo = new Demo(wheel, lights, new Screen(false));
-                    // Handle Ctrl+C ourselves, so the wheel is released before the program ends.
+                    // release the wheel before exiting
                     Console.CancelKeyPress += (s, e) => { e.Cancel = true; demo.RequestStop(); };
                     for (int i = Settings.Countdown; i > 0; i--)
                     {

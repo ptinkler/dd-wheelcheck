@@ -41,7 +41,7 @@ Ctrl+C stops the demo and releases the wheel. It also stops by itself if the whe
 
 ## Change it
 
-Everything worth changing is in [`Settings.cs`](Settings.cs), with a comment on each setting: the angles, speeds, vibration, force limit and controller tuning. For example, to make a turn faster, lower its first time:
+Everything worth changing is in [`Settings.cs`](Settings.cs), which has the angles, speeds, vibration, force limit and controller tuning. For example, to make a turn faster, lower its first time:
 
 ```csharp
 //       name       angle  seconds to get there  seconds to hold

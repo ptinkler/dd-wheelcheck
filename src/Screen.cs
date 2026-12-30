@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 
-// What the demo prints. A quiet screen prints nothing, for simulated runs.
 public class Screen
 {
     readonly bool quiet;
@@ -10,7 +9,6 @@ public class Screen
 
     public void Title(string text) { if (!quiet) Console.WriteLine("\n=== " + text + " ==="); }
 
-    // Live position bar, 5 degrees per character, redrawn 20 times a second. The last one stays on screen.
     public void Bar(IWheel wheel, double force, bool last)
     {
         if (quiet) return;

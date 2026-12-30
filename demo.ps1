@@ -22,7 +22,7 @@ if (-not $Check -and -not $Leds) {
     Write-Host
 }
 
-# The wheel shows up as several devices: COL01 is the steering input and display, COL03 the rim lights.
+# COL01 = steering + display, COL03 = rim lights
 function Find-Wheel($collection) {
     Get-PnpDevice -PresentOnly |
         Where-Object InstanceId -match "^HID.VID_0EB7&PID_$([Settings]::ProductId)&$collection" |

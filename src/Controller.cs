@@ -1,21 +1,19 @@
 using System;
 
-// Turns the wheel to an angle by adjusting the push about 100 times a second.
-// Every push goes through here, and Sense() enforces the limits in Settings.cs.
 public class Controller
 {
     const int StepMs = 8;
-    const double NudgeLimit = 0.30, NudgeRate = 0.08;   // FindDirection: hardest push, and how fast it builds up per second
+    const double NudgeLimit = 0.30, NudgeRate = 0.08;   // FindDirection: max push, ramp per second
 
     readonly IWheel wheel;
     readonly Screen screen;
     readonly Action checkStop;
 
-    double force;             // current push, positive is right
-    double direction = 1;     // +1 or -1: which way a positive push turns this wheel
-    double friction;          // push that overcomes friction, measured by FindDirection
-    double integral;          // slowly growing correction
-    double target;            // where the wheel should be now
+    double force;
+    double direction = 1;     // +1 or -1, sign of a push on this wheel
+    double friction;          // measured by FindDirection
+    double integral;
+    double target;            // delayed path position
     double speed, lastAngle, lastTime;
 
     public Controller(IWheel wheel, Screen screen, Action checkStop) { this.wheel = wheel; this.screen = screen; this.checkStop = checkStop; }
@@ -24,10 +22,8 @@ public class Controller
 
     void ResetSpeed() { lastAngle = wheel.Angle(); lastTime = wheel.Now(); speed = 0; }
 
-    // Forget earlier moves and treat the current position as the starting point.
     public void StartFromHere() { ResetSpeed(); integral = 0; target = wheel.Angle(); }
 
-    // Reads the angle, updates the smoothed speed and stops the demo if a limit is broken.
     double Sense()
     {
         double angle = wheel.Angle(), now = wheel.Now(), dt = Math.Max(.001, now - lastTime);
@@ -40,7 +36,7 @@ public class Controller
         return angle;
     }
 
-    // Pushes gently harder until the wheel moves, to learn which way a push turns it and how much friction there is.
+    // ramp up until it moves: gives direction and friction
     public void FindDirection()
     {
         ResetSpeed();
@@ -66,7 +62,7 @@ public class Controller
         screen.Bar(wheel, force, true);
     }
 
-    // Follows a smooth path (a half cosine: slow, fast, slow) to the angle and returns where the wheel ended up.
+    // half-cosine path, returns final angle
     public double TurnTo(Turn turn)
     {
         bool centring = turn.Angle == 0;
@@ -78,12 +74,11 @@ public class Controller
             double angle = Sense(), now = wheel.Now(), t = now - start, dt = now - last;
             last = now;
 
-            // A centring turn gets up to 3 more seconds, until it has been still within 1 degree for 0.3 s.
+            // centring: up to 3 s extra to settle within 1 deg for 0.3 s
             if (Math.Abs(turn.Angle - angle) > 1 || Math.Abs(speed) > 5) offCentre = now;
             if (t >= end && (!centring || now - offCentre > .3 || t >= end + 3)) break;
 
-            // The push needed depends on where the path is now, but the wheel can only be
-            // compared with where the path was one reaction delay ago.
+            // feedforward from the path now, error against the path ReactionDelay ago
             bool moving = t < turn.Seconds;
             double phase = Math.PI * Math.Min(1, t / turn.Seconds);
             double delayed = Math.PI * Math.Max(0, Math.Min(1, (t - Settings.ReactionDelay) / turn.Seconds));
@@ -113,7 +108,7 @@ public class Controller
     {
         if (centring && !moving)
         {
-            // Build up until friction gives way, then let go quickly so the wheel does not overshoot.
+            // build until friction breaks, then drop fast to avoid overshoot
             bool close = Math.Abs(error) <= .7;
             if (close || integral * error < 0) integral *= 1 - Math.Min(1, dt * 8);
             if (!close)
@@ -130,7 +125,6 @@ public class Controller
         else integral *= 1 - Math.Min(1, dt * 3);
     }
 
-    // Vibrates the wheel and returns how far it moved in total, in degrees.
     public double Vibrate(Vibration vibration)
     {
         double lowest = wheel.Angle(), highest = lowest;
@@ -150,7 +144,6 @@ public class Controller
         return highest - lowest;
     }
 
-    // Fades the push out instead of letting go suddenly.
     public void Release()
     {
         double held = force;

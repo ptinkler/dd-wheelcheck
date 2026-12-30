@@ -5,23 +5,22 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
-// A wheel, real or simulated. Angles in degrees, force from -1 to 1 of the strength set on the base.
+// degrees, force -1 to 1
 public interface IWheel
 {
-    double Now();                 // seconds
+    double Now();
     void Wait(int ms);
     double Angle();
-    double QuietMs();             // time since the wheel last reported a position
-    void Force(double force);     // steady push, until changed
+    double QuietMs();             // since last position report
+    void Force(double force);
     void Vibrate(double force, int periodMs, int ms);
-    void Stop();                  // no force at all
+    void Stop();
 }
 
-// The angle is read straight from the wheel's USB (HID) reports; force feedback goes through SDL2.
 public class RealWheel : IWheel, IDisposable
 {
     readonly Stopwatch clock = Stopwatch.StartNew();
-    volatile int position = -1;   // 0 to 65535, or -1 before the first report
+    volatile int position = -1;   // 0-65535, -1 = no report yet
     volatile bool disconnected;
     long lastReport;
     IntPtr haptic;
@@ -30,7 +29,7 @@ public class RealWheel : IWheel, IDisposable
 
     public RealWheel(string sdlPath, string inputPath)
     {
-        timeBeginPeriod(1);       // makes Thread.Sleep accurate to about 1 ms
+        timeBeginPeriod(1);       // 1 ms Thread.Sleep
         StartReading(inputPath);
         OpenForceFeedback(sdlPath);
     }
@@ -73,7 +72,7 @@ public class RealWheel : IWheel, IDisposable
             if (!name.ToUpper().Contains("FANATEC")) continue;
             IntPtr device = SDL_HapticOpen(i);
             if (device == IntPtr.Zero) continue;
-            if ((SDL_HapticQuery(device) & 3) == 3) { haptic = device; Name = name; }   // steady push and sine wave
+            if ((SDL_HapticQuery(device) & 3) == 3) { haptic = device; Name = name; }   // constant + sine
             else SDL_HapticClose(device);
         }
         if (haptic == IntPtr.Zero) throw new StopDemo("cannot open force feedback (close the Fanatec app and joy.cpl)");
@@ -90,12 +89,12 @@ public class RealWheel : IWheel, IDisposable
         return (position - 32768) / 65536.0 * Settings.SteeringRange;
     }
 
-    // The byte positions below are those of SDL_HapticConstant and SDL_HapticPeriodic.
+    // offsets from SDL_HapticConstant / SDL_HapticPeriodic
     static byte[] NewEffect(int type, int ms)
     {
         var effect = new byte[128];
         Put(effect, 0, type, 2);
-        effect[4] = 1;             // direction given as x, y, z
+        effect[4] = 1;             // cartesian direction
         Put(effect, 8, 1, 4);      // x
         Put(effect, 20, ms, 4);
         return effect;
@@ -124,7 +123,7 @@ public class RealWheel : IWheel, IDisposable
         var effect = NewEffect(2, ms);                        // SDL_HAPTIC_SINE
         Put(effect, 30, periodMs, 2);
         Put(effect, 32, (int)(force * 32767), 2);
-        Put(effect, 36, 9000, 2);                             // start at the peak, so the wheel shakes around where it is
+        Put(effect, 36, 9000, 2);                             // 90 deg phase, shakes around current position
         Start(effect, "vibration");
     }
 
@@ -145,7 +144,6 @@ public class RealWheel : IWheel, IDisposable
 
     static StopDemo SdlError(string what) { return new StopDemo(what + ": " + Marshal.PtrToStringAnsi(SDL_GetError())); }
 
-    // ---- Windows ----
     [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr LoadLibrary(string path);
     [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
     static extern SafeFileHandle CreateFileW(string path, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
@@ -155,7 +153,6 @@ public class RealWheel : IWheel, IDisposable
     [DllImport("hid")]
     static extern int HidP_GetUsageValue(int type, ushort page, ushort link, ushort usage, out uint value, IntPtr description, byte[] report, uint length);
 
-    // ---- SDL2 ----
     const string Sdl = "SDL2.dll";
     const CallingConvention Cdecl = CallingConvention.Cdecl;
     [DllImport(Sdl, CallingConvention = Cdecl)] static extern int SDL_Init(uint flags);
