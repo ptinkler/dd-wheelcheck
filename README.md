@@ -18,7 +18,7 @@ A hands-off demo and self-test for the Fanatec Podium DD1 wheel base. The wheel 
 
 ## Run it
 
-You need Windows with the Fanatec driver, and the wheel base connected by USB. There is nothing to build: PowerShell compiles the C# each time, and `SDL2.dll` is downloaded on the first run.
+You need Windows with the Fanatec driver, and the wheel base connected by USB. There is nothing to build or install: PowerShell compiles the C# each time.
 
 1. Set `SteeringRange` in [`Settings.cs`](Settings.cs) to the steering range (SEN) on your base.
 2. Close the Fanatec app and games, and centre the wheel.
@@ -56,13 +56,14 @@ The light show is `Show()` in [`src/Lights.cs`](src/Lights.cs), and the order of
 
 | File | Purpose |
 | --- | --- |
-| `demo.ps1` | finds the wheel, fetches SDL2, compiles and starts the C# |
+| `demo.ps1` | compiles the C#, finds the wheel and starts the demo |
 | `src/Demo.cs` | the routine and its results |
 | `src/Controller.cs` | turns the wheel to an angle |
 | `src/RealWheel.cs` | reads the steering angle, sends force feedback |
 | `src/SimWheel.cs` | the simulated wheel and its tests |
 | `src/Lights.cs` | rim lights and display |
 | `src/Screen.cs` | what is printed |
+| `SDL2.dll` | force feedback library |
 
 **Turning.** Force feedback can only push, not go to an angle, so the controller reads the angle about 100 times a second and adjusts the push. Each turn follows a smooth path (slow, fast, slow). The push is mostly predicted from the path, by allowing for drag, friction and the wheel's weight, and then corrected by how far off the wheel is. The wheel reacts about 30 ms late, so it is compared with where the path was 30 ms ago.
 
@@ -89,6 +90,6 @@ A Podium DD1 (base firmware 3.0.4.3) with the Podium F1 rim, on Windows with Pow
 ## Credits
 
 - The light and display reports come from the [hid-fanatecff](https://github.com/gotzl/hid-fanatecff) Linux driver.
-- Force feedback uses [SDL2](https://www.libsdl.org/).
+- Force feedback uses [SDL2](https://www.libsdl.org/). `SDL2.dll` is the unmodified 64-bit file from the [2.32.10 release](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10), under the [zlib licence](https://www.libsdl.org/license.php).
 
 Not affiliated with Fanatec. [MIT licence](LICENSE).
