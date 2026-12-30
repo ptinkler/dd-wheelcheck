@@ -89,7 +89,7 @@ A Podium DD1 (base firmware 3.0.4.3) with the Podium F1 rim, on Windows with Pow
 
 ## Credits
 
-- The light and display reports come from the [hid-fanatecff](https://github.com/gotzl/hid-fanatecff) Linux driver.
+- USB byte formats for the lights and display: [hid-fanatecff](https://github.com/gotzl/hid-fanatecff), a Linux driver for Fanatec wheels.
 - Force feedback uses [SDL2](https://www.libsdl.org/). `SDL2.dll` is the unmodified 64-bit file from the [2.32.10 release](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10), under the [zlib licence](https://www.libsdl.org/license.php).
 
 Not affiliated with Fanatec. [MIT licence](LICENSE).
